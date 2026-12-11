@@ -51,6 +51,7 @@ internal fun AiPage(
 
     LaunchedEffect(settingsViewModel) { settingsViewModel.watchModelStatus() }
 
+    com.pennywiseai.tracker.presentation.settings.claude.ClaudeSettingsGroup()
     SettingsGroup {
         AiChatSettingsItem(
             downloadState = downloadState,

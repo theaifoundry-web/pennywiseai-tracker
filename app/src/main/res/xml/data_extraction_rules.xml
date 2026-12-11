@@ -14,5 +14,10 @@
         <!-- Sealed with a Keystore key that never leaves this device: on a new phone it
              can't be opened, so it stays behind and the passphrase is entered there. -->
         <exclude domain="file" path="datastore/folder_backup_encryption.preferences_pb" />
+        <!-- Encrypted with a passphrase sealed by a Keystore key that stays on this phone:
+             a copy could never be opened elsewhere. Move data with the app's own backup. -->
+        <exclude domain="database" path="pennywise_database" />
+        <exclude domain="database" path="pennywise_database-wal" />
+        <exclude domain="database" path="pennywise_database-shm" />
     </device-transfer>
 </data-extraction-rules>

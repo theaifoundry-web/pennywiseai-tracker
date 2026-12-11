@@ -311,6 +311,7 @@ dependencies {
     // Room
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.sqlite.framework) // AndroidSQLiteDriver (system SQLite)
+    implementation(libs.sqlcipher.android) // SQLCipherDriver: the database is encrypted at rest
     ksp(libs.androidx.room.compiler)
 
     // WorkManager

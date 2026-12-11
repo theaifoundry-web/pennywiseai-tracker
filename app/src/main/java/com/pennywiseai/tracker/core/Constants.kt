@@ -56,6 +56,17 @@ object Constants {
     }
 
     /**
+     * Privacy switches for this personal build.
+     */
+    object Privacy {
+        /**
+         * "Report a parsing problem" opens the developer's web parser with the raw SMS text in the
+         * link. Off: SMS text never leaves the phone through that flow, and its menu items are hidden.
+         */
+        const val SMS_PARSE_REPORTS_ENABLED = false
+    }
+
+    /**
      * External Links
      */
     object Links {

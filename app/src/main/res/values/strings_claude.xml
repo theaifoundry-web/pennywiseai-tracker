@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="claude_title">Claude (your own API key)</string>
+    <string name="claude_status_no_key">No key saved. AI stays off until you add one.</string>
+    <string name="claude_status_key_saved">Key saved (…%1$s), stored encrypted on this phone</string>
+    <string name="claude_key_label">Claude API key</string>
+    <string name="claude_key_placeholder">sk-ant-…</string>
+    <string name="claude_save_key">Save key</string>
+    <string name="claude_remove_key">Remove key</string>
+    <string name="claude_enable_title">Use Claude to categorise</string>
+    <string name="claude_enable_subtitle">Off by default. Sends only a masked merchant name, amount, currency, date and money in or out. Never the SMS text, account numbers or balances.</string>
+    <string name="claude_enable_needs_key">Save a key first</string>
+    <string name="claude_auto_title">Categorise new transactions automatically</string>
+    <string name="claude_auto_subtitle">New merchants left in Others are sent for a category in the background</string>
+    <string name="claude_run_title">Categorise Others now</string>
+    <string name="claude_run_subtitle">Send every merchant still in Others, including ones tried before</string>
+    <string name="claude_running">Asking Claude…</string>
+    <string name="claude_result">Sent %1$d merchants, filed %2$d, moved %3$d transactions</string>
+    <string name="claude_nothing_to_do">Nothing left in Others to send</string>
+</resources>

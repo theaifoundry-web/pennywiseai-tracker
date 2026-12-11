@@ -34,6 +34,8 @@ pdfboxAndroid = "2.0.27.0"
 review = "2.0.2"
 roomVersion = "3.0.3"
 sqliteVersion = "2.7.1"
+# Encrypts the Room database at rest (DatabaseEncryption). Ships its own SQLite build.
+sqlcipherAndroid = "4.21.0"
 # litertlm >= 0.14 is built with -Xjvm-default=all and calls
 # SendChannel.close$default as an interface static, which kotlinx-coroutines
 # only ships from 1.11.0 — keep coroutines >= 1.11.0 (#599). 0.17+ needs
@@ -91,6 +93,7 @@ androidx-room-runtime = { module = "androidx.room3:room3-runtime", version.ref =
 androidx-room-testing = { module = "androidx.room3:room3-testing", version.ref = "roomVersion" }
 androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqliteVersion" }
 androidx-sqlite-bundled-jvm = { module = "androidx.sqlite:sqlite-bundled-jvm", version.ref = "sqliteVersion" }
+sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipherAndroid" }
 androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "sqliteVersion" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workVersion" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "workVersion" }

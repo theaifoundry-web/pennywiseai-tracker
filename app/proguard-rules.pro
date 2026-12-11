@@ -44,3 +44,6 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.apache.harmony.**
 -dontwarn javax.xml.stream.**
+# SQLCipher: native code calls back into these classes by name.
+-keep class net.zetetic.database.** { *; }
+-keep interface net.zetetic.database.** { *; }
