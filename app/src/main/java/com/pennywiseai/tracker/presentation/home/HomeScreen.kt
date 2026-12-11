@@ -27,6 +27,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import com.pennywiseai.tracker.R
+import com.pennywiseai.tracker.core.Constants
 import com.pennywiseai.tracker.data.preferences.HomeSection
 import com.pennywiseai.tracker.data.preferences.HomeSectionLayout
 import com.pennywiseai.tracker.data.preferences.HomeShortcut
@@ -207,6 +208,8 @@ fun HomeScreen(
     }
     val trackingCardSnoozedUntil by viewModel.trackingCardSnoozedUntil.collectAsStateWithLifecycle()
     val trackingIssue = trackingProblem(smsAccess.granted && canReceiveSms, backgroundState)
+        // The app reads new SMS on open, so a background restriction only delays alerts.
+        ?.takeUnless { it == TrackingProblem.BACKGROUND_RESTRICTED && Constants.Privacy.BACKGROUND_ACCESS_OPTIONAL }
         .takeIf { resumedAtMillis >= trackingCardSnoozedUntil }
 
     // The hero leads with the overall budget when there is one (in its one currency).
@@ -884,7 +887,7 @@ fun HomeScreen(
 
             // SMS Parsing Progress Dialog
             SmsParsingProgressDialog(
-                isVisible = uiState.isScanning,
+                isVisible = uiState.isScanning && uiState.showScanProgress,
                 workInfo = smsScanWorkInfo,
                 onDismiss = { viewModel.cancelSmsScan() },
                 onCancel = { viewModel.cancelSmsScan() }

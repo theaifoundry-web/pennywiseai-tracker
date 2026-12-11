@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.pennywiseai.tracker.R
+import com.pennywiseai.tracker.core.Constants
 import com.pennywiseai.tracker.data.contacts.LocalMerchantDisplay
 import com.pennywiseai.tracker.data.database.entity.BudgetImpactType
 import com.pennywiseai.tracker.data.database.entity.LoanDirection
@@ -355,14 +356,16 @@ fun TransactionDetailScreen(
                                 transaction?.let { onDuplicateTransaction(it.id) }
                             }
                         )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.txn_detail_report_mistake)) },
-                            leadingIcon = { Icon(Icons.Outlined.Flag, contentDescription = null) },
-                            onClick = {
-                                dismiss()
-                                reportMistake()
-                            }
-                        )
+                        if (Constants.Privacy.SMS_PARSE_REPORTS_ENABLED) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.txn_detail_report_mistake)) },
+                                leadingIcon = { Icon(Icons.Outlined.Flag, contentDescription = null) },
+                                onClick = {
+                                    dismiss()
+                                    reportMistake()
+                                }
+                            )
+                        }
                         DropdownMenuItem(
                             text = {
                                 Text(stringResource(R.string.txn_detail_delete_transaction), color = MaterialTheme.colorScheme.error)

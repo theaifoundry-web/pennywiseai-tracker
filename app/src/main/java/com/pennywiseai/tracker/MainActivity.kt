@@ -26,6 +26,7 @@ import com.pennywiseai.tracker.receiver.SmsBroadcastReceiver
 import com.pennywiseai.tracker.utils.withLatinDigits
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -114,6 +115,8 @@ class MainActivity : FragmentActivity() {
         private set
 
     @Inject lateinit var appLockRepository: AppLockRepository
+    @Inject lateinit var smsScanManager: com.pennywiseai.tracker.worker.SmsScanManager
+    @Inject lateinit var scanPreferences: com.pennywiseai.tracker.data.preferences.UserPreferencesRepository
     @Inject lateinit var chatDrafts: com.pennywiseai.tracker.data.manager.ChatDraftInbox
     @Inject lateinit var inAppUpdateManager: com.pennywiseai.tracker.data.manager.InAppUpdateManager
 
@@ -219,6 +222,15 @@ class MainActivity : FragmentActivity() {
         // SMS access and background limits are changed in system Settings, which the
         // tracking check-up widget can't hear about; coming back here is the moment.
         com.pennywiseai.tracker.widget.WidgetRefresher.refreshTrackingCheckup(this)
+        // Catch up from the SMS inbox every time the app comes to the front, so nothing depends
+        // on background access: whatever arrived while the app was asleep is read now.
+        lifecycleScope.launch {
+            val onboarded = scanPreferences.userPreferences.first().hasCompletedOnboarding
+            val canRead = androidx.core.content.ContextCompat.checkSelfPermission(
+                this@MainActivity, android.Manifest.permission.READ_SMS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (onboarded && canRead) smsScanManager.startScanUnlessRunning()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

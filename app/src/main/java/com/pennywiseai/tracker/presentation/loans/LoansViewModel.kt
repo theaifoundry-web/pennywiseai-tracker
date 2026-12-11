@@ -34,6 +34,7 @@ data class LoansUiState(
 @HiltViewModel
 class LoansViewModel @Inject constructor(
     private val loanRepository: LoanRepository,
+    private val splitCsvImporter: com.pennywiseai.tracker.domain.loan.SplitCsvImporter,
     private val userPreferencesRepository: CurrencyPreferences,
     private val currencyConversionService: CurrencyConversionService,
     @ApplicationContext private val context: Context
@@ -131,4 +132,32 @@ class LoansViewModel @Inject constructor(
     fun toggleShowSettled() {
         _uiState.value = _uiState.value.copy(showSettledLoans = !_uiState.value.showSettledLoans)
     }
+
+    /** The outcome of the last "Import splits" run, shown in a dialog until dismissed. */
+    sealed interface SplitImportState {
+        data object Running : SplitImportState
+        data class Done(val result: com.pennywiseai.tracker.domain.loan.SplitCsvImporter.Result) : SplitImportState
+        data class Failed(val message: String) : SplitImportState
+    }
+
+    private val _splitImport = MutableStateFlow<SplitImportState?>(null)
+    val splitImport: StateFlow<SplitImportState?> = _splitImport.asStateFlow()
+
+    fun importSplits(uri: android.net.Uri) {
+        _splitImport.value = SplitImportState.Running
+        viewModelScope.launch {
+            _splitImport.value = try {
+                val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                } ?: throw IllegalStateException("Couldn't open that file")
+                SplitImportState.Done(splitCsvImporter.import(text))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                SplitImportState.Failed(e.message ?: "Couldn't read that file")
+            }
+        }
+    }
+
+    fun dismissSplitImport() { _splitImport.value = null }
 }

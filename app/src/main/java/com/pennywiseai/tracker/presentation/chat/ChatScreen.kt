@@ -193,7 +193,7 @@ fun ChatScreen(
                 scrollBehaviorSmall = scrollBehaviorSmall,
                 scrollBehaviorLarge = scrollBehaviorLarge,
                 title = stringResource(R.string.nav_chat),
-                overline = stringResource(R.string.chat_overline),
+                overline = stringResource(if (com.pennywiseai.tracker.core.Constants.Privacy.ON_DEVICE_AI_ENABLED) R.string.chat_overline else R.string.claude_chat_overline),
                 hazeState = hazeState,
                 actionContent = {
                     // Quick answers get saved without a model too, so they have to be
@@ -596,6 +596,33 @@ private fun ModelRequiredPrompt(
     onCancel: () -> Unit,
     onSettings: () -> Unit
 ) {
+    if (!com.pennywiseai.tracker.core.Constants.Privacy.ON_DEVICE_AI_ENABLED) {
+        // Ask runs on Claude in this build: nothing to download, only a key to turn on.
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Dimensions.Padding.dialog)
+        ) {
+            Mascot(size = Dimensions.Component.chatHeroMascot, mood = MascotMood.Asleep)
+            Text(
+                text = stringResource(R.string.claude_chat_off_title),
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.claude_chat_off_body),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(onClick = onSettings, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.chat_settings))
+            }
+        }
+        return
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -715,6 +742,12 @@ private fun ModelRequiredBanner(
                     trackColor = indicator.visibleTrack(banner)
                 )
             }
+        } else if (!com.pennywiseai.tracker.core.Constants.Privacy.ON_DEVICE_AI_ENABLED) {
+            Text(
+                text = stringResource(R.string.claude_chat_off_short),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
         } else {
             // The size and Wi-Fi hint sit under the title, so the button stays one short word.
             Row(
@@ -1051,7 +1084,7 @@ private fun PrivacyNote(modifier: Modifier = Modifier) {
                 modifier = Modifier.size(Dimensions.Icon.small)
             )
             Text(
-                text = stringResource(R.string.chat_privacy_note),
+                text = stringResource(if (com.pennywiseai.tracker.core.Constants.Privacy.ON_DEVICE_AI_ENABLED) R.string.chat_privacy_note else R.string.claude_chat_privacy_note),
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center
             )

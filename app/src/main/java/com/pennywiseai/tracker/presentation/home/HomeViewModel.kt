@@ -1204,7 +1204,7 @@ class HomeViewModel @Inject constructor(
         // A rebuild deletes and recreates SMS rows, so its saved count isn't "new".
         scanReportsNew = !forceResync
         scanResultJob?.cancel()
-        _uiState.value = _uiState.value.copy(isScanning = true, scanNewCount = null)
+        _uiState.value = _uiState.value.copy(isScanning = true, showScanProgress = true, scanNewCount = null)
 
         // Track work progress
         observeWorkProgress()
@@ -1236,14 +1236,14 @@ class HomeViewModel @Inject constructor(
                         WorkInfo.State.SUCCEEDED -> {
                             // "+N" only for the scan the user started here.
                             val justFinished = _uiState.value.isScanning && currentWork.id == scanWorkId && scanReportsNew
-                            _uiState.value = _uiState.value.copy(isScanning = false)
+                            _uiState.value = _uiState.value.copy(isScanning = false, showScanProgress = false)
                             // The final count rides on outputData; progress is already cleared.
                             if (justFinished) showScanResult(currentWork.outputData.getInt(OptimizedSmsReaderWorker.PROGRESS_SAVED, 0))
                         }
                         WorkInfo.State.FAILED,
                         WorkInfo.State.CANCELLED,
                         WorkInfo.State.BLOCKED -> {
-                            _uiState.value = _uiState.value.copy(isScanning = false)
+                            _uiState.value = _uiState.value.copy(isScanning = false, showScanProgress = false)
                         }
                         else -> {
                             // Still running or enqueued
@@ -1781,6 +1781,8 @@ data class HomeUiState(
     val spendingHistory: List<BigDecimal> = emptyList(),
     val isLoading: Boolean = true,
     val isScanning: Boolean = false,
+    /** The running scan is one the user started here, so its progress dialog shows; scan-on-open stays quiet. */
+    val showScanProgress: Boolean = false,
     /** New transactions the user's just-finished scan saved, shown briefly on the Sync button. */
     val scanNewCount: Int? = null,
     val isUnifiedMode: Boolean = false,
