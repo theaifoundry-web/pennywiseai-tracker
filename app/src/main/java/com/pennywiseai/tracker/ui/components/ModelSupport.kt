@@ -8,13 +8,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.pennywiseai.tracker.R
+import com.pennywiseai.tracker.core.Constants
 
 /**
  * The chat model's engine (LiteRT-LM) ships only 64-bit libraries, so in a
  * 32-bit process the model downloads but can never load (#1758). The process,
  * not the phone: a 32-bit APK on a 64-bit phone has no engine library either.
  */
-fun canRunAiModel(): Boolean = Process.is64Bit()
+fun canRunAiModel(): Boolean = Constants.Privacy.ON_DEVICE_AI_ENABLED && Process.is64Bit()
 
 /** Shown by every Download button for the model; nothing on a phone that can run it. */
 @Composable

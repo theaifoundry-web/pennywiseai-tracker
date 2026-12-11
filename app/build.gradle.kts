@@ -147,6 +147,11 @@ android {
                 "org/bouncycastle/**",
             )
         }
+        jniLibs {
+            // The on-device chat engine is off in this build (Constants.Privacy.ON_DEVICE_AI_ENABLED);
+            // leaving its 22 MB library out keeps the APK small enough to share easily.
+            excludes += "**/liblitertlm_jni.so"
+        }
     }
 
     testOptions {

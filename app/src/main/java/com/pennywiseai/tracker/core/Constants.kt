@@ -64,6 +64,13 @@ object Constants {
          * link. Off: SMS text never leaves the phone through that flow, and its menu items are hidden.
          */
         const val SMS_PARSE_REPORTS_ENABLED = false
+
+        /**
+         * The on-device chat model (LiteRT-LM, a 1.5 GB download and a 22 MB engine library).
+         * Off: Claude does the AI in this build, the engine library is left out of the APK
+         * (packaging excludes in app/build.gradle.kts), and the model can't be downloaded.
+         */
+        const val ON_DEVICE_AI_ENABLED = false
     }
 
     /**
