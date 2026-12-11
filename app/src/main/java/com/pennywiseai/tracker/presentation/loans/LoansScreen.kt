@@ -51,6 +51,50 @@ fun LoansScreen(
     val scrollBehaviorSmall = TopAppBarDefaults.pinnedScrollBehavior()
     val scrollBehaviorLarge = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val hazeState = remember { HazeState() }
+    val splitImport by viewModel.splitImport.collectAsStateWithLifecycle()
+    val pickSplitsCsv = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importSplits) }
+    splitImport?.let { state ->
+        AlertDialog(
+            onDismissRequest = { if (state !is LoansViewModel.SplitImportState.Running) viewModel.dismissSplitImport() },
+            title = { Text(stringResource(R.string.split_import_title)) },
+            text = {
+                Text(
+                    when (state) {
+                        LoansViewModel.SplitImportState.Running -> stringResource(R.string.split_import_running)
+                        is LoansViewModel.SplitImportState.Failed -> state.message
+                        is LoansViewModel.SplitImportState.Done -> buildString {
+                            val r = state.result
+                            append(stringResource(R.string.split_import_done, r.split, r.alreadySplit))
+                            r.owedByPerson.forEach { (person, byCurrency) ->
+                                append("\n")
+                                append(
+                                    stringResource(
+                                        R.string.split_import_owes,
+                                        person,
+                                        byCurrency.entries.joinToString(" + ") { (cur, amt) ->
+                                            com.pennywiseai.tracker.utils.CurrencyFormatter.formatCurrency(amt, cur)
+                                        }
+                                    )
+                                )
+                            }
+                            if (r.unmatched.isNotEmpty()) {
+                                append("\n\n")
+                                append(stringResource(R.string.split_import_unmatched, r.unmatched.size))
+                                r.unmatched.take(15).forEach { append("\n• ").append(it) }
+                            }
+                        }
+                    }
+                )
+            },
+            confirmButton = {
+                if (state !is LoansViewModel.SplitImportState.Running) {
+                    TextButton(onClick = viewModel::dismissSplitImport) { Text(stringResource(android.R.string.ok)) }
+                }
+            }
+        )
+    }
 
     PennyWiseScaffold(
         modifier = Modifier.nestedScroll(scrollBehaviorLarge.nestedScrollConnection),
@@ -66,7 +110,15 @@ fun LoansScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accounts_back))
                     }
                 },
-                hazeState = hazeState
+                hazeState = hazeState,
+                actionContent = {
+                    IconButton(
+                        onClick = { pickSplitsCsv.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel")) },
+                        shapes = IconButtonDefaults.shapes()
+                    ) {
+                        Icon(Icons.Default.FileUpload, contentDescription = stringResource(R.string.split_import_action))
+                    }
+                }
             )
         }
     ) { paddingValues ->

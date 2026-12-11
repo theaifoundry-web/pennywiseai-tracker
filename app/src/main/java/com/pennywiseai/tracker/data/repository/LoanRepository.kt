@@ -506,6 +506,12 @@ class LoanRepository @Inject constructor(
 
     // ========== Split a bill (#346) ==========
 
+    /** Each person's current share of [transactionId] by name, read once (for imports that add to a split). */
+    suspend fun observeSplitOnce(transactionId: Long): Map<String, java.math.BigDecimal> =
+        loanDao.getSharesForTransaction(transactionId).mapNotNull { share ->
+            loanDao.getLoanById(share.loanId)?.let { it.personName to share.amount }
+        }.toMap()
+
     /** Each person's share of [transactionId], with their loan (null if it's gone). */
     fun observeSplit(transactionId: Long): Flow<List<SplitPerson>> = combine(
         loanDao.observeSharesForTransaction(transactionId),
