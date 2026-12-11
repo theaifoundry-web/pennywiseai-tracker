@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.MessageDigest
@@ -17,19 +18,26 @@ import javax.inject.Singleton
 
 @Singleton
 class ModelRepository @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    claudeSettings: com.pennywiseai.tracker.data.claude.ClaudeSettingsStore,
 ) {
     // LOADING until refreshModelState() has looked at the disk (off the main thread):
     // starting at NOT_DOWNLOADED flashed the download prompt at someone who has the model.
     private val _modelState = MutableStateFlow(ModelState.LOADING)
-    val modelState: Flow<ModelState> = _modelState.asStateFlow()
+    /**
+     * With the on-device model off in this build, Ask runs on Claude: "ready" means a Claude key
+     * is saved and switched on, and "not downloaded" that it isn't (the chat then says so).
+     */
+    val modelState: Flow<ModelState> =
+        if (Constants.Privacy.ON_DEVICE_AI_ENABLED) _modelState.asStateFlow()
+        else claudeSettings.enabled.map { on -> if (on) ModelState.READY else ModelState.NOT_DOWNLOADED }
 
     fun getModelFile(): File {
         val file = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), Constants.ModelDownload.MODEL_FILE_NAME)
         Log.d("ModelRepository", "Model file path: ${file.absolutePath}")
         return file
     }
-    
+
     fun isModelDownloaded(): Boolean {
         val modelFile = getModelFile()
         val exists = modelFile.exists()
@@ -39,11 +47,11 @@ class ModelRepository @Inject constructor(
         // But also accept any file over 2GB as models can vary in size
         val minSize = minOf((expectedSize * 0.95).toLong(), 2L * 1024L * 1024L * 1024L) // 95% of expected or 2GB minimum
         val isDownloaded = exists && size >= minSize
-        
-        Log.d("ModelRepository", "Checking model: exists=$exists, size=$size bytes (${size/1024/1024}MB), expectedSize=$expectedSize, minSize=$minSize, isDownloaded=$isDownloaded")
+
+        Log.d("ModelRepository", "Checking model: exists=$exists, size=$size bytes (${size / 1024 / 1024}MB), expectedSize=$expectedSize, minSize=$minSize, isDownloaded=$isDownloaded")
         return isDownloaded
     }
-    
+
     /**
      * Verifies the downloaded model against the pinned [Constants.ModelDownload.MODEL_SHA256]
      * by streaming its full SHA-256 — every call actually re-hashes the bytes on disk.

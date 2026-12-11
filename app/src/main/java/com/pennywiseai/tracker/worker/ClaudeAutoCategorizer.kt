@@ -38,7 +38,7 @@ class ClaudeAutoCategorizer @Inject constructor(
             .collectLatest { shouldRun ->
                 if (!shouldRun) return@collectLatest
                 try {
-                    val outcome = withContext(Dispatchers.IO) { categorizer.categorizeOthers() }
+                    val outcome = withContext(Dispatchers.IO) { categorizer.run(ClaudeCategorizer.Scope.NEW_IN_OTHERS) }
                     if (outcome.merchantsSent > 0) Log.i(TAG, "Claude filed ${outcome.merchantsFiled} of ${outcome.merchantsSent} merchants")
                 } catch (e: CancellationException) {
                     throw e

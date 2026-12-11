@@ -76,6 +76,60 @@ class ClaudeSettingsStore @Inject constructor(
         _autoCategorize.value = on
     }
 
+    /** What the last categorising run did, for Settings: "when · filed N" or the error it hit. */
+    data class RunReport(val at: Long, val sent: Int, val filed: Int, val moved: Int, val error: String?)
+
+    private val _lastRun = MutableStateFlow(readLastRun())
+    val lastRun: StateFlow<RunReport?> = _lastRun.asStateFlow()
+
+    private fun readLastRun(): RunReport? {
+        val at = prefs.getLong(KEY_RUN_AT, 0L).takeIf { it > 0 } ?: return null
+        return RunReport(
+            at = at,
+            sent = prefs.getInt(KEY_RUN_SENT, 0),
+            filed = prefs.getInt(KEY_RUN_FILED, 0),
+            moved = prefs.getInt(KEY_RUN_MOVED, 0),
+            error = prefs.getString(KEY_RUN_ERROR, null),
+        )
+    }
+
+    fun recordRun(report: RunReport) {
+        prefs.edit()
+            .putLong(KEY_RUN_AT, report.at)
+            .putInt(KEY_RUN_SENT, report.sent)
+            .putInt(KEY_RUN_FILED, report.filed)
+            .putInt(KEY_RUN_MOVED, report.moved)
+            .putString(KEY_RUN_ERROR, report.error)
+            .apply()
+        _lastRun.value = report
+    }
+
+    /** One merchant Claude filed: shown in Settings so it's clear what Claude changed. */
+    data class Filed(val merchant: String, val from: String, val to: String, val moved: Int, val at: Long)
+
+    private val _filed = MutableStateFlow(readFiled())
+    val filed: StateFlow<List<Filed>> = _filed.asStateFlow()
+
+    private fun readFiled(): List<Filed> = prefs.getString(KEY_FILED, null).orEmpty()
+        .split(RECORD_SEP).filter { it.isNotBlank() }
+        .mapNotNull { line ->
+            val f = line.split(FIELD_SEP)
+            if (f.size != 5) null else Filed(f[0], f[1], f[2], f[3].toIntOrNull() ?: 0, f[4].toLongOrNull() ?: 0L)
+        }
+
+    fun recordFiled(items: List<Filed>) {
+        if (items.isEmpty()) return
+        val all = (items + _filed.value).take(MAX_FILED)
+        prefs.edit().putString(
+            KEY_FILED,
+            all.joinToString(RECORD_SEP) { listOf(it.merchant, it.from, it.to, it.moved, it.at).joinToString(FIELD_SEP) }
+        ).apply()
+        _filed.value = all
+    }
+
+    /** Merchants Claude has filed, so a recheck doesn't send them again. */
+    fun filedMerchants(): Set<String> = _filed.value.mapTo(HashSet()) { it.merchant }
+
     /** Merchants already sent once, so a merchant Claude left in Others isn't sent again and again. */
     fun alreadyAsked(): Set<String> = prefs.getStringSet(KEY_ASKED, emptySet()).orEmpty()
 
@@ -97,5 +151,14 @@ class ClaudeSettingsStore @Inject constructor(
         const val KEY_ENABLED = "enabled"
         const val KEY_AUTO = "auto_categorize"
         const val KEY_ASKED = "asked_merchants"
+        const val KEY_RUN_AT = "last_run_at"
+        const val KEY_RUN_SENT = "last_run_sent"
+        const val KEY_RUN_FILED = "last_run_filed"
+        const val KEY_RUN_MOVED = "last_run_moved"
+        const val KEY_RUN_ERROR = "last_run_error"
+        const val KEY_FILED = "filed_log"
+        const val MAX_FILED = 200
+        const val RECORD_SEP = "\u001e"
+        const val FIELD_SEP = "\u001f"
     }
 }

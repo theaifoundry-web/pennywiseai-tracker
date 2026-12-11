@@ -46,6 +46,8 @@ internal fun ClaudeSettingsGroup(viewModel: ClaudeSettingsViewModel = hiltViewMo
     val auto by viewModel.autoCategorize.collectAsStateWithLifecycle()
     val hint by viewModel.keyHint.collectAsStateWithLifecycle()
     val runState by viewModel.runState.collectAsStateWithLifecycle()
+    val lastRun by viewModel.lastRun.collectAsStateWithLifecycle()
+    val filed by viewModel.filed.collectAsStateWithLifecycle()
     var draft by remember { mutableStateOf("") }
 
     SettingsGroup {
@@ -114,22 +116,65 @@ internal fun ClaudeSettingsGroup(viewModel: ClaudeSettingsViewModel = hiltViewMo
             enabled = enabled,
             disabledIsProblem = false
         )
+        val running = runState == ClaudeSettingsViewModel.RunState.Running
         SettingsNavItem(
             icon = Icons.Default.Category,
             title = stringResource(R.string.claude_run_title),
-            subtitle = when (val s = runState) {
-                ClaudeSettingsViewModel.RunState.Idle -> stringResource(R.string.claude_run_subtitle)
-                ClaudeSettingsViewModel.RunState.Running -> stringResource(R.string.claude_running)
-                is ClaudeSettingsViewModel.RunState.Done ->
-                    if (s.outcome.merchantsSent == 0) stringResource(R.string.claude_nothing_to_do)
-                    else stringResource(R.string.claude_result, s.outcome.merchantsSent, s.outcome.merchantsFiled, s.outcome.transactionsMoved)
-                is ClaudeSettingsViewModel.RunState.Failed -> s.message
-            },
-            onClick = { viewModel.categorizeNow() },
-            position = ListItemPosition.Bottom,
+            subtitle = stringResource(R.string.claude_run_subtitle),
+            onClick = { viewModel.categorizeNow(recheckAll = false) },
+            position = ListItemPosition.Middle,
             trailingIcon = Icons.Default.PlayArrow,
-            enabled = enabled && runState != ClaudeSettingsViewModel.RunState.Running,
-            problem = runState is ClaudeSettingsViewModel.RunState.Failed
+            enabled = enabled && !running,
         )
+        SettingsNavItem(
+            icon = Icons.Default.AutoAwesome,
+            title = stringResource(R.string.claude_recheck_title),
+            subtitle = stringResource(R.string.claude_recheck_subtitle),
+            onClick = { viewModel.categorizeNow(recheckAll = true) },
+            position = ListItemPosition.Middle,
+            trailingIcon = Icons.Default.PlayArrow,
+            enabled = enabled && !running,
+        )
+        SettingsNavItem(
+            icon = Icons.Default.Key,
+            title = stringResource(R.string.claude_test_title),
+            subtitle = when (val st = runState) {
+                ClaudeSettingsViewModel.RunState.Running -> stringResource(R.string.claude_running)
+                ClaudeSettingsViewModel.RunState.KeyOk -> stringResource(R.string.claude_test_ok)
+                is ClaudeSettingsViewModel.RunState.Failed -> st.message
+                is ClaudeSettingsViewModel.RunState.Done ->
+                    if (st.outcome.merchantsSent == 0) stringResource(R.string.claude_nothing_to_do)
+                    else stringResource(R.string.claude_result, st.outcome.merchantsSent, st.outcome.merchantsFiled, st.outcome.transactionsMoved)
+                ClaudeSettingsViewModel.RunState.Idle -> lastRun?.let { r ->
+                    val time = android.text.format.DateUtils.getRelativeTimeSpanString(r.at).toString()
+                    if (r.error != null) stringResource(R.string.claude_last_run_error, time, r.error)
+                    else stringResource(R.string.claude_last_run, time, r.sent, r.filed, r.moved)
+                } ?: stringResource(R.string.claude_last_run_never)
+            },
+            onClick = { viewModel.testKey() },
+            position = if (filed.isEmpty()) ListItemPosition.Bottom else ListItemPosition.Middle,
+            trailingIcon = Icons.Default.PlayArrow,
+            enabled = hasKey && !running,
+            problem = runState is ClaudeSettingsViewModel.RunState.Failed ||
+                (runState == ClaudeSettingsViewModel.RunState.Idle && lastRun?.error != null),
+        )
+        if (filed.isNotEmpty()) {
+            GroupedColumn(
+                position = ListItemPosition.Bottom,
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            ) {
+                Text(
+                    text = stringResource(R.string.claude_filed_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                filed.take(20).forEach { f ->
+                    Text(
+                        text = stringResource(R.string.claude_filed_row, f.merchant, f.to, f.moved),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
     }
 }

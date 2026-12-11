@@ -18,10 +18,13 @@ import javax.inject.Inject
 class ClaudeSettingsViewModel @Inject constructor(
     private val store: ClaudeSettingsStore,
     private val categorizer: ClaudeCategorizer,
+    private val claude: com.pennywiseai.tracker.data.claude.ClaudeClient,
 ) : ViewModel() {
     val hasKey: StateFlow<Boolean> = store.hasKey
     val enabled: StateFlow<Boolean> = store.enabled
     val autoCategorize: StateFlow<Boolean> = store.autoCategorize
+    val lastRun: StateFlow<ClaudeSettingsStore.RunReport?> = store.lastRun
+    val filed: StateFlow<List<ClaudeSettingsStore.Filed>> = store.filed
 
     private val _keyHint = MutableStateFlow<String?>(null)
     val keyHint: StateFlow<String?> = _keyHint.asStateFlow()
@@ -31,6 +34,7 @@ class ClaudeSettingsViewModel @Inject constructor(
         data object Running : RunState
         data class Done(val outcome: ClaudeCategorizer.Outcome) : RunState
         data class Failed(val message: String) : RunState
+        data object KeyOk : RunState
     }
 
     private val _runState = MutableStateFlow<RunState>(RunState.Idle)
@@ -64,12 +68,38 @@ class ClaudeSettingsViewModel @Inject constructor(
 
     fun setAutoCategorize(on: Boolean) = store.setAutoCategorize(on)
 
-    fun categorizeNow() {
+    /** [recheckAll]: every merchant you haven't filed yourself; otherwise everything still in Others. */
+    fun categorizeNow(recheckAll: Boolean) {
         if (_runState.value == RunState.Running) return
         _runState.value = RunState.Running
         viewModelScope.launch {
             _runState.value = try {
-                RunState.Done(withContext(Dispatchers.IO) { categorizer.categorizeOthers(retryAsked = true) })
+                val outcome = withContext(Dispatchers.IO) {
+                    if (recheckAll) {
+                        categorizer.run(ClaudeCategorizer.Scope.RECHECK_ALL)
+                    } else {
+                        store.clearAsked()
+                        categorizer.run(ClaudeCategorizer.Scope.NEW_IN_OTHERS)
+                    }
+                }
+                RunState.Done(outcome)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                RunState.Failed(e.message ?: "Claude couldn't be reached. Check your connection.")
+            }
+        }
+    }
+
+    /** A tiny request, so a wrong key or no network shows up straight away. */
+    fun testKey() {
+        if (_runState.value == RunState.Running) return
+        val key = store.apiKey() ?: return
+        _runState.value = RunState.Running
+        viewModelScope.launch {
+            _runState.value = try {
+                withContext(Dispatchers.IO) { claude.complete(key, "Reply with the single word OK.", "Test", maxTokens = 5) }
+                RunState.KeyOk
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

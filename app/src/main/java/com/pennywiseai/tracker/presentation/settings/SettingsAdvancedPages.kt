@@ -52,7 +52,8 @@ internal fun AiPage(
     LaunchedEffect(settingsViewModel) { settingsViewModel.watchModelStatus() }
 
     com.pennywiseai.tracker.presentation.settings.claude.ClaudeSettingsGroup()
-    SettingsGroup {
+    // The on-device model is off in this build: Ask runs on Claude, so there's nothing to download.
+    if (Constants.Privacy.ON_DEVICE_AI_ENABLED) SettingsGroup {
         AiChatSettingsItem(
             downloadState = downloadState,
             downloadProgress = downloadProgress,
