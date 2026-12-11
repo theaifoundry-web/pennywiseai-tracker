@@ -14,6 +14,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import com.pennywiseai.tracker.R
+import com.pennywiseai.tracker.core.Constants
 import com.pennywiseai.tracker.navigation.BackgroundAccess
 import com.pennywiseai.tracker.navigation.SmsCheckup
 import com.pennywiseai.tracker.navigation.UnrecognizedSms
@@ -57,7 +58,8 @@ internal fun TrackingPage(
         onPauseOrDispose {}
     }
     // Without SMS access there's no tracking to protect, so nothing to nag about.
-    val backgroundStepsLeft = backgroundAccess?.stepsLeft?.takeIf { it > 0 && permissionUiState.hasPermission }
+    val backgroundStepsLeft = backgroundAccess?.stepsLeft
+        ?.takeIf { it > 0 && permissionUiState.hasPermission && !Constants.Privacy.BACKGROUND_ACCESS_OPTIONAL }
 
     // A fix that is still open leads the page. Once it is done, the row stays
     // at the bottom so the SMS and bank groups stay in reading order.

@@ -66,6 +66,12 @@ object Constants {
         const val SMS_PARSE_REPORTS_ENABLED = false
 
         /**
+         * New SMS are read every time the app opens, so battery, autostart and background access
+         * only make alerts instant. Off-switches for them are optional and never nagged about.
+         */
+        const val BACKGROUND_ACCESS_OPTIONAL = true
+
+        /**
          * The on-device chat model (LiteRT-LM, a 1.5 GB download and a 22 MB engine library).
          * Off: Claude does the AI in this build, the engine library is left out of the APK
          * (packaging excludes in app/build.gradle.kts), and the model can't be downloaded.

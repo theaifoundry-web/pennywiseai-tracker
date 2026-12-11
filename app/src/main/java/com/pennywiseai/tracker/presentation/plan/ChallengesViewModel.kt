@@ -3,6 +3,7 @@ package com.pennywiseai.tracker.presentation.plan
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pennywiseai.tracker.core.Constants
 import com.pennywiseai.tracker.data.database.entity.nameForBuiltin
 import com.pennywiseai.tracker.data.database.entity.parentNameOf
 import com.pennywiseai.tracker.data.preferences.UserPreferencesRepository
@@ -91,7 +92,7 @@ class ChallengesViewModel @Inject constructor(
     private fun currentTrackingProblem(): TrackingProblem? = trackingProblem(
         context.canReadSms() && context.canReceiveSms(),
         BackgroundAccessState(backgroundRestricted = context.isBackgroundRestricted()),
-    )
+    )?.takeUnless { it == TrackingProblem.BACKGROUND_RESTRICTED && Constants.Privacy.BACKGROUND_ACCESS_OPTIONAL }
 
     /** Call on resume and after a grant: every fix happens outside this screen. */
     fun refreshTracking() {

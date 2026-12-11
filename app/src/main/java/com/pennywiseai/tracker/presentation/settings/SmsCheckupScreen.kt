@@ -43,6 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pennywiseai.tracker.R
+import com.pennywiseai.tracker.core.Constants
 import com.pennywiseai.tracker.domain.smsimport.LastScanStatus
 import com.pennywiseai.tracker.domain.smsimport.SmsScanCounts
 import com.pennywiseai.tracker.presentation.permission.PermissionViewModel
@@ -56,6 +57,7 @@ import com.pennywiseai.tracker.ui.components.rememberSmsAccess
 import com.pennywiseai.tracker.ui.theme.Spacing
 import com.pennywiseai.tracker.ui.theme.success
 import com.pennywiseai.tracker.ui.theme.warning
+import com.pennywiseai.tracker.utils.TrackingProblem
 import com.pennywiseai.tracker.utils.canReceiveSms
 import com.pennywiseai.tracker.utils.trackingProblem
 import kotlinx.coroutines.delay
@@ -107,7 +109,11 @@ fun SmsCheckupScreen(
         val stepsLeft = background?.stepsLeft
         // Only what stops tracking counts, as on Home: battery optimisation is every app's
         // default, so the Background row lists it without raising the alarm.
-        val issues = listOf(trackingProblem(smsOk, background) != null, scan.status.needsAttention).count { it }
+        val issues = listOf(
+            trackingProblem(smsOk, background)
+                ?.takeUnless { it == TrackingProblem.BACKGROUND_RESTRICTED && Constants.Privacy.BACKGROUND_ACCESS_OPTIONAL } != null,
+            scan.status.needsAttention,
+        ).count { it }
 
         Column(
             modifier = Modifier
@@ -171,7 +177,7 @@ fun SmsCheckupScreen(
                         actionLabel = stringResource(R.string.sms_checkup_review),
                         onAction = onOpenBackgroundAccess,
                         // Matches the header count: only a background restriction stops tracking.
-                        optional = background?.backgroundRestricted != true
+                        optional = Constants.Privacy.BACKGROUND_ACCESS_OPTIONAL || background?.backgroundRestricted != true
                     ),
                     ListItemPosition.Single
                 )

@@ -104,6 +104,7 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pennywiseai.tracker.R
+import com.pennywiseai.tracker.core.Constants
 import com.pennywiseai.tracker.data.database.entity.AccountBalanceEntity
 import com.pennywiseai.tracker.presentation.settings.BackgroundAccessChecklist
 import com.pennywiseai.tracker.ui.components.readableProgressColors
@@ -740,10 +741,23 @@ private fun BackgroundAccessStep() {
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         Text(
-            text = stringResource(R.string.background_access_title),
+            text = stringResource(
+                if (Constants.Privacy.BACKGROUND_ACCESS_OPTIONAL) {
+                    R.string.background_access_optional_title
+                } else {
+                    R.string.background_access_title
+                }
+            ),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
+        if (Constants.Privacy.BACKGROUND_ACCESS_OPTIONAL) {
+            Text(
+                text = stringResource(R.string.background_access_optional_intro),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         BackgroundAccessChecklist()
     }
 }
@@ -1187,6 +1201,11 @@ private fun OnBoardingBottomBar(
                     }
 
                     OnBoardingStep.BACKGROUND_ACCESS -> {
+                        if (Constants.Privacy.BACKGROUND_ACCESS_OPTIONAL) {
+                            TextButton(onClick = onSkip, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(R.string.onboarding_skip))
+                            }
+                        }
                         Button(onClick = onNext, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.onboarding_continue))
                         }
