@@ -34,6 +34,9 @@ import javax.inject.Inject
 class MainActivity : FragmentActivity() {
 
     companion object {
+        private const val SCAN_ON_OPEN_DELAY_MILLIS = 2_000L
+        private const val SCAN_ON_OPEN_MIN_GAP_MILLIS = 3 * 60_000L
+
         const val EXTRA_OPEN_ADD_TRANSACTION = "com.pennywiseai.tracker.OPEN_ADD_TRANSACTION"
         const val EXTRA_OPEN_UNRECOGNIZED = "com.pennywiseai.tracker.OPEN_UNRECOGNIZED"
 
@@ -224,12 +227,17 @@ class MainActivity : FragmentActivity() {
         com.pennywiseai.tracker.widget.WidgetRefresher.refreshTrackingCheckup(this)
         // Catch up from the SMS inbox every time the app comes to the front, so nothing depends
         // on background access: whatever arrived while the app was asleep is read now.
+        // Started after the first screen has loaded and at most every few minutes, at low
+        // priority, so it never competes with the screen being opened.
         lifecycleScope.launch {
+            kotlinx.coroutines.delay(SCAN_ON_OPEN_DELAY_MILLIS)
             val onboarded = scanPreferences.userPreferences.first().hasCompletedOnboarding
             val canRead = androidx.core.content.ContextCompat.checkSelfPermission(
                 this@MainActivity, android.Manifest.permission.READ_SMS
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            if (onboarded && canRead) smsScanManager.startScanUnlessRunning()
+            val lastScan = scanPreferences.getLastScanTimestamp().first() ?: 0L
+            val recent = System.currentTimeMillis() - lastScan < SCAN_ON_OPEN_MIN_GAP_MILLIS
+            if (onboarded && canRead && !recent) smsScanManager.startScanUnlessRunning(quiet = true)
         }
     }
 

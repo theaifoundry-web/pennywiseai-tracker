@@ -7,9 +7,9 @@ import com.pennywiseai.tracker.data.repository.AccountBalanceRepository
 import com.pennywiseai.tracker.data.repository.TransactionRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import java.time.Duration
 import java.time.LocalDateTime
 import javax.inject.Inject
@@ -31,8 +31,10 @@ class OwnTransferAutoPairer @Inject constructor(
 ) {
     @OptIn(FlowPreview::class)
     suspend fun watch() {
-        transactions.getAllTransactions()
-            .map { rows -> rows.count { it.transferPairId == null && it.transactionType == TransactionType.INCOME } }
+        // Out of the way of the first screens after a cold start.
+        delay(STARTUP_DELAY_MILLIS)
+        // A count, not the rows: this re-runs on every write to the table.
+        transactions.observeUnpairedIncomeCount()
             .distinctUntilChanged()
             .debounce(SETTLE_MILLIS)
             .collect {
@@ -86,6 +88,7 @@ class OwnTransferAutoPairer @Inject constructor(
     private companion object {
         const val TAG = "OwnTransferAutoPairer"
         const val SETTLE_MILLIS = 5_000L
+        const val STARTUP_DELAY_MILLIS = 15_000L
         const val LOOKBACK_DAYS = 120L
         val WINDOW: Duration = Duration.ofMinutes(60)
     }

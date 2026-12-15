@@ -89,6 +89,7 @@ class OptimizedSmsReaderWorker @AssistedInject constructor(
         // Re-read the whole scan window without deleting anything: adds what an
         // earlier scan missed and keeps every edit (the gentle "scan again").
         const val INPUT_RESCAN_ALL                  = "input_rescan_all"
+        const val INPUT_QUIET                       = "input_quiet"
         /** Tags a rebuild ([INPUT_FORCE_RESYNC]), whose saved count isn't new rows. */
         const val TAG_REBUILD                       = "sms_rebuild"
         const val PROGRESS_TOTAL                    = "progress_total"
@@ -161,7 +162,9 @@ class OptimizedSmsReaderWorker @AssistedInject constructor(
     // ─── Entry point ──────────────────────────────────────────────────────────
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        Process.setThreadPriority(Process.THREAD_PRIORITY_FOREGROUND)
+        // A catch-up started by opening the app yields to the screens the user is looking at.
+        val quiet = inputData.getBoolean(INPUT_QUIET, false)
+        Process.setThreadPriority(if (quiet) Process.THREAD_PRIORITY_BACKGROUND else Process.THREAD_PRIORITY_FOREGROUND)
         val recentSinceMillis = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
         val recorder = ScanOutcomeRecorder(userPreferencesRepository)
 
@@ -287,7 +290,7 @@ class OptimizedSmsReaderWorker @AssistedInject constructor(
                     // Fast COUNT queries — avoids loading all messages before the pipeline
                     val source = DeviceSmsMessageSource(applicationContext)
                     val total = source.count(scanStartTime)
-                    val parserConcurrency = maxOf(1, Runtime.getRuntime().availableProcessors() - 1)
+                    val parserConcurrency = if (quiet) 1 else maxOf(1, Runtime.getRuntime().availableProcessors() - 1)
                     Log.i(TAG, "Pipeline: $parserConcurrency parsers | 1 saver | $total messages")
 
                     val stats = ProcessingStats(total = total).also { recorder.stats = it }

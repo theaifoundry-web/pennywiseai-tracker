@@ -8,11 +8,11 @@ import com.pennywiseai.tracker.domain.claude.ClaudeCategorizer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -30,8 +30,10 @@ class ClaudeAutoCategorizer @Inject constructor(
 ) {
     @OptIn(FlowPreview::class)
     suspend fun watch() {
-        val othersCount = transactions.getAllTransactions()
-            .map { rows -> rows.count { !it.isDeleted && it.category == BuiltinCategoryNames.current("Others") } }
+        // Out of the way of the first screens after a cold start.
+        delay(STARTUP_DELAY_MILLIS)
+        // A count, not the rows: this re-runs on every write to the table.
+        val othersCount = transactions.observeCategoryCount(BuiltinCategoryNames.current("Others"))
             .distinctUntilChanged()
         combine(settings.enabled, settings.autoCategorize, othersCount) { on, auto, count -> on && auto && count > 0 }
             .debounce(SETTLE_MILLIS)
@@ -52,5 +54,6 @@ class ClaudeAutoCategorizer @Inject constructor(
         const val TAG = "ClaudeAutoCategorizer"
         // Lets an SMS burst (a scan, a backlog after reboot) settle into one request.
         const val SETTLE_MILLIS = 20_000L
+        const val STARTUP_DELAY_MILLIS = 15_000L
     }
 }
