@@ -183,6 +183,7 @@ fun HomeScreen(
             HomeShortcut.REVIEW -> onNavigateToReview(ReviewKind.MONTH)
             HomeShortcut.RECURRING -> onNavigateToRecurring()
             HomeShortcut.CHECKUP -> onNavigateToSmsCheckup()
+            HomeShortcut.PEOPLE -> onNavigateToLoans()
         }
     }
     val backgroundAccess: BackgroundAccessViewModel = hiltViewModel()

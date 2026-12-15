@@ -248,7 +248,7 @@
     <string name="manage_accounts_account_balance_label">Account Balance</string>
 
     <!-- ══ Loans list ══ -->
-    <string name="loans_title">Loans</string>
+    <string name="loans_title">People &amp; splits</string>
     <string name="loans_empty_title">No loans yet</string>
     <string name="loans_empty_description">Mark a transaction as \"Lent\" or \"Borrowed\" to start tracking</string>
     <string name="loans_section_active">Active</string>

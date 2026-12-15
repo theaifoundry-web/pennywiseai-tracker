@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.DonutLarge
 import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.MarkEmailRead
 import androidx.compose.material.icons.rounded.Repeat
@@ -173,6 +174,7 @@ private fun HomeShortcut.look(c: ColorScheme): ShortcutLook = when (this) {
     HomeShortcut.REVIEW -> ShortcutLook(Icons.Rounded.Insights, MaterialShapes.Gem, c.primaryContainer, c.onPrimaryContainer)
     HomeShortcut.RECURRING -> ShortcutLook(Icons.Rounded.Repeat, MaterialShapes.Pentagon, c.secondaryContainer, c.onSecondaryContainer)
     HomeShortcut.CHECKUP -> ShortcutLook(Icons.Rounded.MarkEmailRead, MaterialShapes.Clover8Leaf, c.surfaceContainerHighest, c.onSurface)
+    HomeShortcut.PEOPLE -> ShortcutLook(Icons.Rounded.Groups, MaterialShapes.Cookie12Sided, c.secondaryContainer, c.onSecondaryContainer)
 }
 
 @StringRes
@@ -187,4 +189,5 @@ internal fun HomeShortcut.labelRes(): Int = when (this) {
     HomeShortcut.REVIEW -> R.string.review_title
     HomeShortcut.RECURRING -> R.string.recurring_title
     HomeShortcut.CHECKUP -> R.string.home_shortcut_checkup
+    HomeShortcut.PEOPLE -> R.string.home_shortcut_people
 }
