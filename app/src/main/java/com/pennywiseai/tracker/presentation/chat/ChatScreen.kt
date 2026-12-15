@@ -113,6 +113,10 @@ fun ChatScreen(
 
     // Saveable: a question carried in from the quick add mic must survive a rotation.
     var inputText by rememberSaveable { mutableStateOf("") }
+    // A split sheet uploaded here is imported like People & splits' Import splits.
+    val pickSplitSheet = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importSplitSheet) }
     val voice = rememberVoiceInput(onText = { inputText = it })
     // A question from the quick add mic lands in the box, not sent, once the box is there:
     // with no model it waits, shown below. READY only: LOADING is also the state Chat
@@ -507,7 +511,8 @@ fun ChatScreen(
                                     } else {
                                         null
                                     },
-                                    modifier = Modifier.padding(horizontal = Dimensions.Padding.content)
+                                    modifier = Modifier.padding(horizontal = Dimensions.Padding.content),
+                                    onAttach = { pickSplitSheet.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel")) }
                                 )
                             }
                             // The bottom nav hides while the keyboard is up, so its
@@ -838,7 +843,8 @@ private fun ChatComposer(
     onSend: () -> Unit,
     focusRequester: FocusRequester,
     trailing: (@Composable () -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAttach: (() -> Unit)? = null,
 ) {
     val clear = Color.Transparent
     val interactionSource = remember { MutableInteractionSource() }
@@ -854,6 +860,18 @@ private fun ChatComposer(
             modifier = Modifier.padding(end = Spacing.xs),
             verticalAlignment = Alignment.Bottom
         ) {
+            if (onAttach != null) {
+                IconButton(
+                    onClick = onAttach,
+                    enabled = enabled && !readOnly,
+                    modifier = Modifier
+                        .padding(start = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs)
+                        .size(Dimensions.Component.minTouchTarget),
+                    shapes = IconButtonDefaults.shapes()
+                ) {
+                    Icon(Icons.Default.AttachFile, contentDescription = stringResource(R.string.chat_attach_csv))
+                }
+            }
             TextField(
                 state = rememberSyncedTextFieldState(text, onTextChange),
                 modifier = Modifier

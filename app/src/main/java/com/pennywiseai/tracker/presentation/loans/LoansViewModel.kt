@@ -34,7 +34,7 @@ data class LoansUiState(
 @HiltViewModel
 class LoansViewModel @Inject constructor(
     private val loanRepository: LoanRepository,
-    private val splitCsvImporter: com.pennywiseai.tracker.domain.loan.SplitCsvImporter,
+    private val splitSheetImport: com.pennywiseai.tracker.domain.loan.SplitSheetImport,
     private val userPreferencesRepository: CurrencyPreferences,
     private val currencyConversionService: CurrencyConversionService,
     @ApplicationContext private val context: Context
@@ -136,7 +136,7 @@ class LoansViewModel @Inject constructor(
     /** The outcome of the last "Import splits" run, shown in a dialog until dismissed. */
     sealed interface SplitImportState {
         data object Running : SplitImportState
-        data class Done(val result: com.pennywiseai.tracker.domain.loan.SplitCsvImporter.Result) : SplitImportState
+        data class Done(val text: String) : SplitImportState
         data class Failed(val message: String) : SplitImportState
     }
 
@@ -147,14 +147,12 @@ class LoansViewModel @Inject constructor(
         _splitImport.value = SplitImportState.Running
         viewModelScope.launch {
             _splitImport.value = try {
-                val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                } ?: throw IllegalStateException("Couldn't open that file")
-                SplitImportState.Done(splitCsvImporter.import(text))
+                val text = SplitImportText.readFile(context, uri)
+                SplitImportState.Done(SplitImportText.summary(context, splitSheetImport.import(text)))
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                SplitImportState.Failed(e.message ?: "Couldn't read that file")
+                SplitImportState.Failed(SplitImportText.error(context, e))
             }
         }
     }

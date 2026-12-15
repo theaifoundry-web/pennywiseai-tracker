@@ -853,6 +853,20 @@ class LlmRepository @Inject constructor(
     }
 
     /**
+     * A request the app answered itself, such as an uploaded split sheet: saved for the screen as
+     * one exchange and, like a quick action, kept out of the model's window.
+     */
+    suspend fun saveAppExchange(question: String, answer: String) {
+        _lastReply.value = null
+        val at = System.currentTimeMillis()
+        // The DAO orders by timestamp alone: the reply must sort after its question.
+        chatDao.insertMessages(listOf(
+            ChatMessage(id = QUICK_ID + UUID.randomUUID(), message = question, isUser = true, timestamp = at),
+            ChatMessage(id = QUICK_ID + UUID.randomUUID(), message = answer, isUser = false, timestamp = at + 1),
+        ))
+    }
+
+    /**
      * Home's "Spent this month" as chat lines: the dated scope, then each currency on its own,
      * forgiven loans named inside the figure they're part of. A converted estimate only when
      * Home shows one, with what it had to leave out. [typed] answers querySpending, which income

@@ -64,27 +64,7 @@ fun LoansScreen(
                     when (state) {
                         LoansViewModel.SplitImportState.Running -> stringResource(R.string.split_import_running)
                         is LoansViewModel.SplitImportState.Failed -> state.message
-                        is LoansViewModel.SplitImportState.Done -> buildString {
-                            val r = state.result
-                            append(stringResource(R.string.split_import_done, r.split, r.alreadySplit))
-                            r.owedByPerson.forEach { (person, byCurrency) ->
-                                append("\n")
-                                append(
-                                    stringResource(
-                                        R.string.split_import_owes,
-                                        person,
-                                        byCurrency.entries.joinToString(" + ") { (cur, amt) ->
-                                            com.pennywiseai.tracker.utils.CurrencyFormatter.formatCurrency(amt, cur)
-                                        }
-                                    )
-                                )
-                            }
-                            if (r.unmatched.isNotEmpty()) {
-                                append("\n\n")
-                                append(stringResource(R.string.split_import_unmatched, r.unmatched.size))
-                                r.unmatched.take(15).forEach { append("\n• ").append(it) }
-                            }
-                        }
+                        is LoansViewModel.SplitImportState.Done -> state.text
                     }
                 )
             },
@@ -112,11 +92,14 @@ fun LoansScreen(
                 },
                 hazeState = hazeState,
                 actionContent = {
-                    IconButton(
+                    // Labelled, not an icon alone: this is where a split sheet comes in.
+                    TextButton(
                         onClick = { pickSplitsCsv.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel")) },
-                        shapes = IconButtonDefaults.shapes()
+                        shapes = ButtonDefaults.shapes()
                     ) {
-                        Icon(Icons.Default.FileUpload, contentDescription = stringResource(R.string.split_import_action))
+                        Icon(Icons.Default.FileUpload, contentDescription = null)
+                        Spacer(Modifier.width(Spacing.xs))
+                        Text(stringResource(R.string.split_import_button))
                     }
                 }
             )

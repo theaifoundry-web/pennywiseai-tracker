@@ -37,4 +37,14 @@
     <string name="split_import_done">Split %1$d transactions (%2$d were already split this way).</string>
     <string name="split_import_owes">%1$s owes you %2$s for these</string>
     <string name="split_import_unmatched">%1$d rows had no matching transaction (same amount within a day):</string>
+    <string name="split_import_button">Import splits</string>
+    <string name="split_import_read_by_claude">Claude read this sheet\'s layout; the matching and splitting ran on your phone.</string>
+    <string name="split_import_where">You can see and settle these under People &amp; splits.</string>
+    <string name="split_import_error_no_splits">That sheet doesn\'t seem to have any expenses shared with someone.</string>
+    <string name="split_import_error_needs_claude">This sheet isn\'t in the Date, Amount, \"Name Share\" layout. Turn on Claude in Settings › AI and it will read other layouts, or add a \"Name Share\" column with what each person owes.</string>
+    <string name="split_import_error_claude">Claude couldn\'t turn that sheet into splits. Check the key in Settings › AI, or add a \"Name Share\" column and try again.</string>
+    <string name="split_import_error_file">Couldn\'t open that file. Export the sheet as CSV (under 2 MB) and try again.</string>
+    <string name="split_import_error_generic">Something went wrong importing that sheet.</string>
+    <string name="chat_attach_csv">Upload a split sheet (CSV)</string>
+    <string name="chat_import_question">Split the expenses in %1$s</string>
 </resources>
