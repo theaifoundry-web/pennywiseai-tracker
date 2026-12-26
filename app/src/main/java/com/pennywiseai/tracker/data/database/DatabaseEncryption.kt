@@ -53,6 +53,23 @@ internal object DatabaseEncryption {
         return SQLCipherDriver(key.toByteArray(Charsets.UTF_8), null, null, true)
     }
 
+    /**
+     * The key that opens the encrypted [dbFile] (the raw form, else the password form), or null
+     * when the sealed key is missing or neither opens it.
+     */
+    fun workingKey(context: Context, dbFile: File): String? {
+        if (!File(context.noBackupFilesDir, SEALED_PASSPHRASE_FILE).exists()) return null
+        val hex = passphrase(context)
+        return listOf(rawKey(hex), hex).firstOrNull { opensWith(dbFile, it) }
+    }
+
+    /** Removes the sealed key and its markers once no encrypted database is left to open. */
+    fun forgetKey(context: Context) {
+        File(context.noBackupFilesDir, SEALED_PASSPHRASE_FILE).delete()
+        File(context.noBackupFilesDir, RAW_KEY_MARKER_FILE).delete()
+        DeviceSecretBox.delete(KEY_ALIAS)
+    }
+
     /** SQLCipher's raw key syntax: the hex is the AES key itself, with no key derivation. */
     private fun rawKey(hex: String) = "x'$hex'"
 
@@ -90,7 +107,7 @@ internal object DatabaseEncryption {
         false
     }
 
-    private fun loadLibrary() {
+    fun loadLibrary() {
         if (!libraryLoaded) {
             System.loadLibrary("sqlcipher")
             libraryLoaded = true
@@ -114,7 +131,7 @@ internal object DatabaseEncryption {
         return hex
     }
 
-    private fun isPlaintext(dbFile: File): Boolean {
+    fun isPlaintext(dbFile: File): Boolean {
         if (!dbFile.exists() || dbFile.length() < SQLITE_PLAINTEXT_HEADER.size) return false
         val header = ByteArray(SQLITE_PLAINTEXT_HEADER.size)
         dbFile.inputStream().use { if (it.read(header) != header.size) return false }

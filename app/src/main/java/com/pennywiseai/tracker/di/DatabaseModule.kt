@@ -6,7 +6,7 @@ import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 import com.pennywiseai.shared.data.bootstrap.DefaultCategoryData
-import com.pennywiseai.tracker.data.database.DatabaseEncryption
+import com.pennywiseai.tracker.data.database.DatabaseDecryption
 import com.pennywiseai.tracker.data.database.PennyWiseDatabase
 import com.pennywiseai.tracker.data.database.PennyWiseMigrations
 import com.pennywiseai.tracker.data.database.dao.AccountBalanceDao
@@ -68,12 +68,11 @@ object DatabaseModule {
         )
             // Single source of truth lives in PennyWiseMigrations.ALL_MIGRATIONS.
             .addMigrations(*PennyWiseMigrations.ALL_MIGRATIONS)
-            // SQLCipher: the database is encrypted at rest with a Keystore-sealed
-            // passphrase (DatabaseEncryption), and a plaintext file from an earlier
-            // build is converted on first open. SQLCipher bundles its own SQLite,
-            // newer than the system one, so migrations must still stay within the
-            // syntax old phones accept (docs/database-migrations.md) for upstream.
-            .setDriver(DatabaseEncryption.driver(context, PennyWiseDatabase.DATABASE_NAME))
+            // System SQLite, the engine Room 2 used on this file. Keeps
+            // migrations on the phone's own SQLite (docs/database-migrations.md).
+            // A database an earlier build of this fork encrypted is copied back to
+            // plain SQLite first, verified before the swap (DatabaseDecryption).
+            .setDriver(DatabaseDecryption.driver(context, PennyWiseDatabase.DATABASE_NAME))
 
             // Enable auto-migrations
             // Room will automatically detect schema changes between versions
