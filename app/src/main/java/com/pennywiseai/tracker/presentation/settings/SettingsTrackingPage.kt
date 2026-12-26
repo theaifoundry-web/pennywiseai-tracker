@@ -144,6 +144,9 @@ internal fun TrackingPage(
         BackgroundAccessRow(stepsLeft = null) { onNavigate(BackgroundAccess) }
     }
 
+    // Real numbers from this phone when a screen feels slow.
+    SpeedCheckRow()
+
     if (showTrackedAppsDialog) {
         TrackedAppsDialog(
             viewModel = trackedAppsViewModel,

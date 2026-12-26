@@ -95,6 +95,12 @@ class PennyWiseApplication : Application(), Configuration.Provider {
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate() {
+        // First, so a crash during start-up is in the Diagnostics report too.
+        com.pennywiseai.tracker.data.diagnostics.Diagnostics.installCrashRecorder(this)
+        com.pennywiseai.tracker.data.diagnostics.Diagnostics.record(
+            this,
+            "launch version=${BuildConfig.VERSION_NAME} android=${android.os.Build.VERSION.SDK_INT} device=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
+        )
         // Log-only, so main-thread I/O and leaks show in logcat without crashing a debug build.
         if (BuildConfig.DEBUG) {
             StrictMode.setThreadPolicy(

@@ -112,6 +112,7 @@ fun HomeScreen(
     onOverlayChange: (Boolean) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    com.pennywiseai.tracker.presentation.common.ScreenLoadTimer("home", ready = !uiState.isLoading)
     val safeToSpend by viewModel.safeToSpend.collectAsStateWithLifecycle()
     val splitCounts by viewModel.splitCounts.collectAsStateWithLifecycle()
     // Time to full display: the hero and recent list show data, not skeletons.

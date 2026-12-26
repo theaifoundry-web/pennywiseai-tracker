@@ -167,6 +167,8 @@ class OptimizedSmsReaderWorker @AssistedInject constructor(
         Process.setThreadPriority(if (quiet) Process.THREAD_PRIORITY_BACKGROUND else Process.THREAD_PRIORITY_FOREGROUND)
         val recentSinceMillis = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
         val recorder = ScanOutcomeRecorder(userPreferencesRepository)
+        val workStarted = android.os.SystemClock.elapsedRealtime()
+        com.pennywiseai.tracker.data.diagnostics.Diagnostics.record(applicationContext, "sms_read start quiet=$quiet")
 
         Trace.beginSection("SmsWorker.doWork")
         try {
@@ -343,6 +345,10 @@ class OptimizedSmsReaderWorker @AssistedInject constructor(
                 }
 
                 Log.i(TAG, buildSummary(stats, totalTime))
+                com.pennywiseai.tracker.data.diagnostics.Diagnostics.record(
+                    applicationContext,
+                    "sms_read parsed_ms=$totalTime messages=${stats.total} saved=${stats.saved.get()} duplicates=${stats.duplicates.get()} full_window=$needsFullScan"
+                )
                 SmsScanCleanup(
                     unrecognizedSmsRepository = unrecognizedSmsRepository,
                     transactionRepository = transactionRepository,
@@ -385,8 +391,10 @@ class OptimizedSmsReaderWorker @AssistedInject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "SMS worker ended early (stopped=$isStopped)", e)
+            com.pennywiseai.tracker.data.diagnostics.Diagnostics.record(applicationContext, "sms_read failed stopped=$isStopped ${e.javaClass.simpleName} at ${com.pennywiseai.tracker.data.diagnostics.Diagnostics.where(e)}")
             Result.failure()
         } finally {
+            com.pennywiseai.tracker.data.diagnostics.Diagnostics.record(applicationContext, "sms_read end total_ms=${android.os.SystemClock.elapsedRealtime() - workStarted}")
             Trace.endSection()
             // The scan's outcome is recorded either way: show it on the check-up widget.
             com.pennywiseai.tracker.widget.WidgetRefresher.refreshTrackingCheckup(applicationContext)

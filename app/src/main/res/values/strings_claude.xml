@@ -47,4 +47,9 @@
     <string name="split_import_error_generic">Something went wrong importing that sheet.</string>
     <string name="chat_attach_csv">Upload a split sheet (CSV)</string>
     <string name="chat_import_question">Split the expenses in %1$s</string>
+    <string name="speed_check_title">Diagnostics report</string>
+    <string name="speed_check_subtitle">Load times, database and errors to copy or share. Nothing personal is in it.</string>
+    <string name="speed_check_running">Timing the reads behind Home, Insights and Plan…</string>
+    <string name="speed_check_copy">Copy</string>
+    <string name="speed_check_share">Share</string>
 </resources>

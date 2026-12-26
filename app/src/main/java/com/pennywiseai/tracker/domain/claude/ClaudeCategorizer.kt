@@ -49,6 +49,7 @@ class ClaudeCategorizer @Inject constructor(
     private val categories: CategoryRepository,
     private val mappings: MerchantMappingRepository,
     private val database: PennyWiseDatabase,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) {
     data class Outcome(val merchantsSent: Int, val merchantsFiled: Int, val transactionsMoved: Int)
 
@@ -66,8 +67,13 @@ class ClaudeCategorizer @Inject constructor(
     suspend fun run(scope: Scope): Outcome = lock.withLock {
         if (!settings.enabled.value) return Outcome(0, 0, 0)
         val apiKey = settings.apiKey() ?: return Outcome(0, 0, 0)
+        val started = android.os.SystemClock.elapsedRealtime()
         try {
             val outcome = runLocked(apiKey, scope)
+            com.pennywiseai.tracker.data.diagnostics.Diagnostics.record(
+                context,
+                "claude run scope=$scope sent=${outcome.merchantsSent} filed=${outcome.merchantsFiled} moved=${outcome.transactionsMoved} ms=${android.os.SystemClock.elapsedRealtime() - started}"
+            )
             if (outcome.merchantsSent > 0 || scope == Scope.RECHECK_ALL) {
                 settings.recordRun(
                     ClaudeSettingsStore.RunReport(System.currentTimeMillis(), outcome.merchantsSent, outcome.merchantsFiled, outcome.transactionsMoved, null)
@@ -77,6 +83,7 @@ class ClaudeCategorizer @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            com.pennywiseai.tracker.data.diagnostics.Diagnostics.record(context, "claude run scope=$scope failed ${e.javaClass.simpleName}")
             settings.recordRun(ClaudeSettingsStore.RunReport(System.currentTimeMillis(), 0, 0, 0, e.message ?: "Claude couldn't be reached."))
             throw e
         }
@@ -127,22 +134,29 @@ class ClaudeCategorizer @Inject constructor(
             val reply = claude.complete(apiKey, SYSTEM_PROMPT, prompt, maxTokens = 4096, model = ClaudeClient.SMART_MODEL)
             val answers = claude.extractJsonObject(reply) ?: JsonObject(emptyMap())
 
-            batch.forEachIndexed { i, (merchant, rows) ->
-                val answer = answers[(i + 1).toString()]?.jsonPrimitive?.contentOrNull?.trim() ?: return@forEachIndexed
+            class Move(val merchant: String, val category: String, val from: List<String>, val kinds: List<TransactionType>)
+            val moves = batch.mapIndexedNotNull { i, (merchant, rows) ->
+                val answer = answers[(i + 1).toString()]?.jsonPrimitive?.contentOrNull?.trim() ?: return@mapIndexedNotNull null
                 val isIncome = rows.first().transactionType == TransactionType.INCOME
                 val allowed = if (isIncome) incomeNames else expenseNames
-                val category = allowed.firstOrNull { it.equals(answer, ignoreCase = true) } ?: return@forEachIndexed
+                val category = allowed.firstOrNull { it.equals(answer, ignoreCase = true) } ?: return@mapIndexedNotNull null
                 val kinds = if (isIncome) listOf(TransactionType.INCOME) else listOf(TransactionType.EXPENSE, TransactionType.CREDIT)
                 val fromCategories = rows.filter { it.transactionType in kinds }.map { it.category }.distinct().filter { it != category }
-                val count = database.withTransaction {
-                    mappings.setMapping(merchant, category)
-                    fromCategories.sumOf { from ->
-                        transactions.moveCategory(transactions.getMovableMerchantRowIds(merchant, from, kinds), from, category)
+                Move(merchant, category, fromCategories, kinds)
+            }
+            // The whole batch in one write: open screens reload once, not once per merchant.
+            val counts = database.withTransaction {
+                moves.map { m ->
+                    mappings.setMapping(m.merchant, m.category)
+                    m.from.sumOf { from ->
+                        transactions.moveCategory(transactions.getMovableMerchantRowIds(m.merchant, from, m.kinds), from, m.category)
                     }
                 }
+            }
+            moves.zip(counts).forEach { (m, count) ->
                 filed++
                 moved += count
-                log += ClaudeSettingsStore.Filed(merchant, fromCategories.joinToString(", ").ifEmpty { category }, category, count, System.currentTimeMillis())
+                log += ClaudeSettingsStore.Filed(m.merchant, m.from.joinToString(", ").ifEmpty { m.category }, m.category, count, System.currentTimeMillis())
             }
             settings.markAsked(batch.map { it.key })
         }

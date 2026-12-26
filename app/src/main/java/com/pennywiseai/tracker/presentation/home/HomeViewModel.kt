@@ -1038,6 +1038,7 @@ class HomeViewModel @Inject constructor(
                 }
             }.flowOn(Dispatchers.Default).collect { items ->
                 _uiState.value = _uiState.value.copy(recentItems = items, isLoading = false)
+                com.pennywiseai.tracker.data.diagnostics.SpeedReport.markHomeData(context)
             }
         }
 
