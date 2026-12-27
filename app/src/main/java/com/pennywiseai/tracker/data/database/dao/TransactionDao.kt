@@ -360,6 +360,14 @@ interface TransactionDao {
     @Query("SELECT COUNT(*) FROM transactions WHERE is_deleted = 0")
     fun observeActiveTransactionCount(): Flow<Int>
 
+    /** Live count of visible rows in [category]: a cheap change signal, no rows are loaded. */
+    @Query("SELECT COUNT(*) FROM transactions WHERE is_deleted = 0 AND category = :category")
+    fun observeCategoryCount(category: String): Flow<Int>
+
+    /** Live count of incoming rows not yet linked as a transfer: a cheap change signal. */
+    @Query("SELECT COUNT(*) FROM transactions WHERE is_deleted = 0 AND transaction_type = 'INCOME' AND transfer_pair_id IS NULL")
+    fun observeUnpairedIncomeCount(): Flow<Int>
+
     /**
      * One-shot row count, read *inside* the delete-all transaction to check that
      * the table still holds exactly what the user confirmed before anything is

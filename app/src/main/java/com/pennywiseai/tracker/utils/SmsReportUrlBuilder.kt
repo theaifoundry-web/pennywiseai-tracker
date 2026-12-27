@@ -6,6 +6,8 @@ import java.net.URLEncoder
 
 object SmsReportUrlBuilder {
     fun buildUrl(context: Context, smsBody: String?, smsSender: String?): String {
+        // Belt and braces behind the hidden menu items: no link carries SMS text while reports are off.
+        if (!Constants.Privacy.SMS_PARSE_REPORTS_ENABLED) return Constants.Links.WEB_PARSER_URL
         val encodedMessage = URLEncoder.encode(smsBody ?: "", "UTF-8")
         val encodedSender = URLEncoder.encode(smsSender ?: "", "UTF-8")
         val encryptedDeviceData = DeviceEncryption.encryptDeviceData(context)

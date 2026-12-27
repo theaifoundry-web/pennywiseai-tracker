@@ -66,6 +66,12 @@ class PennyWiseApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var nextBillsWidgetChanges: com.pennywiseai.tracker.widget.NextBillsWidgetChanges
 
+    @Inject
+    lateinit var claudeAutoCategorizer: com.pennywiseai.tracker.worker.ClaudeAutoCategorizer
+
+    @Inject
+    lateinit var ownTransferAutoPairer: com.pennywiseai.tracker.worker.OwnTransferAutoPairer
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var activityReferences = 0
 
@@ -89,6 +95,12 @@ class PennyWiseApplication : Application(), Configuration.Provider {
 
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate() {
+        // First, so a crash during start-up is in the Diagnostics report too.
+        com.pennywiseai.tracker.data.diagnostics.Diagnostics.installCrashRecorder(this)
+        com.pennywiseai.tracker.data.diagnostics.Diagnostics.record(
+            this,
+            "launch version=${BuildConfig.VERSION_NAME} android=${android.os.Build.VERSION.SDK_INT} device=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}"
+        )
         // Log-only, so main-thread I/O and leaks show in logcat without crashing a debug build.
         if (BuildConfig.DEBUG) {
             StrictMode.setThreadPolicy(
@@ -159,6 +171,10 @@ class PennyWiseApplication : Application(), Configuration.Provider {
         // Next bills widget: whatever changes the bills it lists (transactions also reach it
         // through WidgetRefresher).
         applicationScope.launch { nextBillsWidgetChanges.watch() }
+        // Off unless the user saved a Claude key and turned categorisation on.
+        applicationScope.launch { claudeAutoCategorizer.watch() }
+        // A debit from one of your accounts and the same credit to another within the hour: a transfer.
+        applicationScope.launch(Dispatchers.IO) { ownTransferAutoPairer.watch() }
 
         // Challenge widget: a challenge started, given up, finished or moved on from in Plan,
         // or a scan's cursor moving past its days, which settles them (a scan that finds

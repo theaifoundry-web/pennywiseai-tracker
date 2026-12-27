@@ -51,6 +51,30 @@ fun LoansScreen(
     val scrollBehaviorSmall = TopAppBarDefaults.pinnedScrollBehavior()
     val scrollBehaviorLarge = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val hazeState = remember { HazeState() }
+    val splitImport by viewModel.splitImport.collectAsStateWithLifecycle()
+    val pickSplitsCsv = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importSplits) }
+    splitImport?.let { state ->
+        AlertDialog(
+            onDismissRequest = { if (state !is LoansViewModel.SplitImportState.Running) viewModel.dismissSplitImport() },
+            title = { Text(stringResource(R.string.split_import_title)) },
+            text = {
+                Text(
+                    when (state) {
+                        LoansViewModel.SplitImportState.Running -> stringResource(R.string.split_import_running)
+                        is LoansViewModel.SplitImportState.Failed -> state.message
+                        is LoansViewModel.SplitImportState.Done -> state.text
+                    }
+                )
+            },
+            confirmButton = {
+                if (state !is LoansViewModel.SplitImportState.Running) {
+                    TextButton(onClick = viewModel::dismissSplitImport) { Text(stringResource(android.R.string.ok)) }
+                }
+            }
+        )
+    }
 
     PennyWiseScaffold(
         modifier = Modifier.nestedScroll(scrollBehaviorLarge.nestedScrollConnection),
@@ -66,7 +90,18 @@ fun LoansScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.accounts_back))
                     }
                 },
-                hazeState = hazeState
+                hazeState = hazeState,
+                actionContent = {
+                    // Labelled, not an icon alone: this is where a split sheet comes in.
+                    TextButton(
+                        onClick = { pickSplitsCsv.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel")) },
+                        shapes = ButtonDefaults.shapes()
+                    ) {
+                        Icon(Icons.Default.FileUpload, contentDescription = null)
+                        Spacer(Modifier.width(Spacing.xs))
+                        Text(stringResource(R.string.split_import_button))
+                    }
+                }
             )
         }
     ) { paddingValues ->

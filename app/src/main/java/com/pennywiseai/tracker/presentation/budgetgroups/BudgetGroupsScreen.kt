@@ -122,6 +122,7 @@ fun BudgetGroupsScreen(
     focusBudgetId: Long? = null,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    com.pennywiseai.tracker.presentation.common.ScreenLoadTimer("plan_budgets", ready = !uiState.isLoading)
     val underBudgetState by viewModel.underBudget.collectAsStateWithLifecycle()
     val celebrate by viewModel.celebrate.collectAsStateWithLifecycle()
     // A new day (on resume, or at midnight while open) moves days left on, as Home does,

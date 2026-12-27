@@ -54,6 +54,7 @@ class ChatViewModel @Inject constructor(
     private val chatSuggestions: com.pennywiseai.tracker.data.repository.ChatSuggestions,
     @com.pennywiseai.tracker.core.ApplicationScope private val appScope: kotlinx.coroutines.CoroutineScope,
     private val chatDrafts: ChatDraftInbox,
+    private val splitSheetImport: com.pennywiseai.tracker.domain.loan.SplitSheetImport,
 ) : ViewModel() {
 
     /** A question asked from the quick add mic, for the message box. */
@@ -402,6 +403,34 @@ class ChatViewModel @Inject constructor(
                 llmRepository.answerQuickAction(action, question)
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(error = sendErrorText(e, R.string.chat_error_send_failed))
+            } finally {
+                _uiState.value = _uiState.value.copy(isLoading = false)
+            }
+        }
+    }
+
+    /**
+     * An uploaded split sheet: matched to the user's transactions and split with the people in it,
+     * the same import as People & splits. The result lands in the chat as the app's own reply.
+     */
+    fun importSplitSheet(uri: android.net.Uri) {
+        if (_uiState.value.isLoading || _isConfirming.value) return
+        llmRepository.clearPendingAction()
+        _uiState.value = _uiState.value.copy(isLoading = true, error = null, replyTopic = null)
+        sendJob = viewModelScope.launch {
+            val name = com.pennywiseai.tracker.presentation.loans.SplitImportText.fileName(context, uri)
+                ?: context.getString(R.string.split_import_title)
+            val answer = try {
+                val csv = com.pennywiseai.tracker.presentation.loans.SplitImportText.readFile(context, uri)
+                com.pennywiseai.tracker.presentation.loans.SplitImportText.summary(context, splitSheetImport.import(csv))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("ChatViewModel", "Split sheet import failed (${e.javaClass.simpleName})")
+                com.pennywiseai.tracker.presentation.loans.SplitImportText.error(context, e)
+            }
+            try {
+                llmRepository.saveAppExchange(context.getString(R.string.chat_import_question, name), answer)
             } finally {
                 _uiState.value = _uiState.value.copy(isLoading = false)
             }

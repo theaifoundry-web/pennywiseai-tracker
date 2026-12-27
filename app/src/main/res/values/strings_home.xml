@@ -46,6 +46,7 @@
     <!-- Home shortcut labels sit under a 64dp shape: keep them to about 10 characters -->
     <string name="home_shortcut_calendar">Calendar</string>
     <string name="home_shortcut_checkup">Check-up</string>
+    <string name="home_shortcut_people">People</string>
     <!-- Read out for the Unsorted shortcut with its count badge -->
     <plurals name="home_shortcut_unsorted_badge">
         <item quantity="one">Unsorted, %d to sort</item>

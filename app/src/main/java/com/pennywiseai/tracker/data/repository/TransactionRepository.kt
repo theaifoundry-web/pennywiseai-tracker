@@ -48,6 +48,10 @@ open class TransactionRepository @Inject constructor(
     fun getAllTransactions(): Flow<List<TransactionEntity>> =
         transactionDao.getAllTransactions()
 
+    fun observeCategoryCount(category: String): Flow<Int> = transactionDao.observeCategoryCount(category)
+
+    fun observeUnpairedIncomeCount(): Flow<Int> = transactionDao.observeUnpairedIncomeCount()
+
     open fun observeTransaction(id: Long): Flow<TransactionEntity?> =
         transactionDao.observeTransaction(id)
 

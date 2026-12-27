@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="background_access_title">Keep tracking working</string>
+    <string name="background_access_optional_title">Optional: instant alerts</string>
+    <string name="background_access_optional_intro">You can skip this. PennyWise reads new bank SMS every time you open it, so your spending stays up to date without battery, autostart or background access. These steps only matter if you want a notification the moment a transaction lands.</string>
     <string name="background_access_settings_subtitle">Stop Android from pausing your bank SMS tracking</string>
     <plurals name="background_access_settings_left">
         <item quantity="one">%d left</item>

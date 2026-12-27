@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pennywiseai.parser.core.ParsedTransaction
 import com.pennywiseai.parser.core.TransactionType
 import com.pennywiseai.tracker.R
+import com.pennywiseai.tracker.core.Constants
 import com.pennywiseai.tracker.data.database.entity.UnrecognizedSmsEntity
 import com.pennywiseai.tracker.data.notification.BankNotificationConfig
 import com.pennywiseai.tracker.domain.model.draft
@@ -447,7 +448,7 @@ private fun UnrecognizedSmsItem(
                     )
                 }
 
-                if (!message.reported) {
+                if (Constants.Privacy.SMS_PARSE_REPORTS_ENABLED && !message.reported) {
                     IconButton(onClick = onReport, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             Icons.Default.BugReport,

@@ -34,6 +34,7 @@ data class LoansUiState(
 @HiltViewModel
 class LoansViewModel @Inject constructor(
     private val loanRepository: LoanRepository,
+    private val splitSheetImport: com.pennywiseai.tracker.domain.loan.SplitSheetImport,
     private val userPreferencesRepository: CurrencyPreferences,
     private val currencyConversionService: CurrencyConversionService,
     @ApplicationContext private val context: Context
@@ -131,4 +132,30 @@ class LoansViewModel @Inject constructor(
     fun toggleShowSettled() {
         _uiState.value = _uiState.value.copy(showSettledLoans = !_uiState.value.showSettledLoans)
     }
+
+    /** The outcome of the last "Import splits" run, shown in a dialog until dismissed. */
+    sealed interface SplitImportState {
+        data object Running : SplitImportState
+        data class Done(val text: String) : SplitImportState
+        data class Failed(val message: String) : SplitImportState
+    }
+
+    private val _splitImport = MutableStateFlow<SplitImportState?>(null)
+    val splitImport: StateFlow<SplitImportState?> = _splitImport.asStateFlow()
+
+    fun importSplits(uri: android.net.Uri) {
+        _splitImport.value = SplitImportState.Running
+        viewModelScope.launch {
+            _splitImport.value = try {
+                val text = SplitImportText.readFile(context, uri)
+                SplitImportState.Done(SplitImportText.summary(context, splitSheetImport.import(text)))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                SplitImportState.Failed(SplitImportText.error(context, e))
+            }
+        }
+    }
+
+    fun dismissSplitImport() { _splitImport.value = null }
 }

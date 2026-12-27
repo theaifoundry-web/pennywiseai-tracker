@@ -100,6 +100,7 @@ class ChatViewModelSettleTest {
         chatSuggestions = mockk(relaxed = true),
         appScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined),
         chatDrafts = ChatDraftInbox(),
+        splitSheetImport = mockk(relaxed = true),
     )
 
     @Test

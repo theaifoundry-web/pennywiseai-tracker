@@ -119,6 +119,7 @@ fun TransactionsScreen(
     onAddTransactionClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    com.pennywiseai.tracker.presentation.common.ScreenLoadTimer("transactions", ready = !uiState.isLoading)
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val splitCounts by viewModel.splitCounts.collectAsStateWithLifecycle()
     val selectedPeriod by viewModel.selectedPeriod.collectAsStateWithLifecycle()

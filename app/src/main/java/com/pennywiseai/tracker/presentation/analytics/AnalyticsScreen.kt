@@ -98,6 +98,7 @@ fun AnalyticsScreen(
     askAvailable: Boolean = true
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    com.pennywiseai.tracker.presentation.common.ScreenLoadTimer("insights", ready = !uiState.isLoading)
     val selectedPeriod by viewModel.selectedPeriod.collectAsStateWithLifecycle()
     val customDateRange by viewModel.customDateRange.collectAsStateWithLifecycle()
     val budgetCycleStartDay by viewModel.budgetCycleStartDay.collectAsStateWithLifecycle()

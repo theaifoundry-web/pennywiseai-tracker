@@ -4,9 +4,9 @@ import android.content.Context
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import com.pennywiseai.shared.data.bootstrap.DefaultCategoryData
+import com.pennywiseai.tracker.data.database.DatabaseDecryption
 import com.pennywiseai.tracker.data.database.PennyWiseDatabase
 import com.pennywiseai.tracker.data.database.PennyWiseMigrations
 import com.pennywiseai.tracker.data.database.dao.AccountBalanceDao
@@ -69,9 +69,10 @@ object DatabaseModule {
             // Single source of truth lives in PennyWiseMigrations.ALL_MIGRATIONS.
             .addMigrations(*PennyWiseMigrations.ALL_MIGRATIONS)
             // System SQLite, the engine Room 2 used on this file. Keeps
-            // migrations on the phone's own SQLite (docs/database-migrations.md)
-            // rather than switching existing users' databases to a bundled build.
-            .setDriver(AndroidSQLiteDriver())
+            // migrations on the phone's own SQLite (docs/database-migrations.md).
+            // A database an earlier build of this fork encrypted is copied back to
+            // plain SQLite first, verified before the swap (DatabaseDecryption).
+            .setDriver(DatabaseDecryption.driver(context, PennyWiseDatabase.DATABASE_NAME))
 
             // Enable auto-migrations
             // Room will automatically detect schema changes between versions

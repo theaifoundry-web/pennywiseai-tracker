@@ -15,6 +15,7 @@ enum class HomeShortcut {
     REVIEW,
     RECURRING,
     CHECKUP,
+    PEOPLE,
 }
 
 /**
@@ -35,7 +36,8 @@ object HomeShortcutLayout {
         HomeShortcut.UNSORTED,
         HomeShortcut.SEARCH,
         HomeShortcut.REVIEW,
-        HomeShortcut.CALENDAR,
+        // Who owes whom: split bills and money lent, otherwise four levels deep in Settings.
+        HomeShortcut.PEOPLE,
     )
 
     fun encode(shortcuts: List<HomeShortcut>): String = shortcuts.joinToString(",") { it.name }

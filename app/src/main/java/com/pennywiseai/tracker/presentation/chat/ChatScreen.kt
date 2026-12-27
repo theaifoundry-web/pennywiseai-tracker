@@ -113,6 +113,10 @@ fun ChatScreen(
 
     // Saveable: a question carried in from the quick add mic must survive a rotation.
     var inputText by rememberSaveable { mutableStateOf("") }
+    // A split sheet uploaded here is imported like People & splits' Import splits.
+    val pickSplitSheet = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importSplitSheet) }
     val voice = rememberVoiceInput(onText = { inputText = it })
     // A question from the quick add mic lands in the box, not sent, once the box is there:
     // with no model it waits, shown below. READY only: LOADING is also the state Chat
@@ -193,7 +197,7 @@ fun ChatScreen(
                 scrollBehaviorSmall = scrollBehaviorSmall,
                 scrollBehaviorLarge = scrollBehaviorLarge,
                 title = stringResource(R.string.nav_chat),
-                overline = stringResource(R.string.chat_overline),
+                overline = stringResource(if (com.pennywiseai.tracker.core.Constants.Privacy.ON_DEVICE_AI_ENABLED) R.string.chat_overline else R.string.claude_chat_overline),
                 hazeState = hazeState,
                 actionContent = {
                     // Quick answers get saved without a model too, so they have to be
@@ -507,7 +511,8 @@ fun ChatScreen(
                                     } else {
                                         null
                                     },
-                                    modifier = Modifier.padding(horizontal = Dimensions.Padding.content)
+                                    modifier = Modifier.padding(horizontal = Dimensions.Padding.content),
+                                    onAttach = { pickSplitSheet.launch(arrayOf("text/*", "application/csv", "application/vnd.ms-excel")) }
                                 )
                             }
                             // The bottom nav hides while the keyboard is up, so its
@@ -596,6 +601,33 @@ private fun ModelRequiredPrompt(
     onCancel: () -> Unit,
     onSettings: () -> Unit
 ) {
+    if (!com.pennywiseai.tracker.core.Constants.Privacy.ON_DEVICE_AI_ENABLED) {
+        // Ask runs on Claude in this build: nothing to download, only a key to turn on.
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = Dimensions.Padding.dialog)
+        ) {
+            Mascot(size = Dimensions.Component.chatHeroMascot, mood = MascotMood.Asleep)
+            Text(
+                text = stringResource(R.string.claude_chat_off_title),
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.claude_chat_off_body),
+                style = MaterialTheme.typography.bodyLarge,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(onClick = onSettings, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.chat_settings))
+            }
+        }
+        return
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -715,6 +747,12 @@ private fun ModelRequiredBanner(
                     trackColor = indicator.visibleTrack(banner)
                 )
             }
+        } else if (!com.pennywiseai.tracker.core.Constants.Privacy.ON_DEVICE_AI_ENABLED) {
+            Text(
+                text = stringResource(R.string.claude_chat_off_short),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
         } else {
             // The size and Wi-Fi hint sit under the title, so the button stays one short word.
             Row(
@@ -805,7 +843,8 @@ private fun ChatComposer(
     onSend: () -> Unit,
     focusRequester: FocusRequester,
     trailing: (@Composable () -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAttach: (() -> Unit)? = null,
 ) {
     val clear = Color.Transparent
     val interactionSource = remember { MutableInteractionSource() }
@@ -821,6 +860,18 @@ private fun ChatComposer(
             modifier = Modifier.padding(end = Spacing.xs),
             verticalAlignment = Alignment.Bottom
         ) {
+            if (onAttach != null) {
+                IconButton(
+                    onClick = onAttach,
+                    enabled = enabled && !readOnly,
+                    modifier = Modifier
+                        .padding(start = Spacing.xs, top = Spacing.xs, bottom = Spacing.xs)
+                        .size(Dimensions.Component.minTouchTarget),
+                    shapes = IconButtonDefaults.shapes()
+                ) {
+                    Icon(Icons.Default.AttachFile, contentDescription = stringResource(R.string.chat_attach_csv))
+                }
+            }
             TextField(
                 state = rememberSyncedTextFieldState(text, onTextChange),
                 modifier = Modifier
@@ -1051,7 +1102,7 @@ private fun PrivacyNote(modifier: Modifier = Modifier) {
                 modifier = Modifier.size(Dimensions.Icon.small)
             )
             Text(
-                text = stringResource(R.string.chat_privacy_note),
+                text = stringResource(if (com.pennywiseai.tracker.core.Constants.Privacy.ON_DEVICE_AI_ENABLED) R.string.chat_privacy_note else R.string.claude_chat_privacy_note),
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center
             )

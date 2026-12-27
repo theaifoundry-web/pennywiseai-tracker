@@ -48,8 +48,9 @@ class SmsScanManager @Inject constructor(
      * messages weren't being read), unless a scan is already queued or running: that one,
      * maybe a rebuild, is never replaced.
      */
-    fun startScanUnlessRunning() {
+    fun startScanUnlessRunning(quiet: Boolean = false) {
         val smsReaderWork = OneTimeWorkRequestBuilder<OptimizedSmsReaderWorker>()
+            .setInputData(workDataOf(OptimizedSmsReaderWorker.INPUT_QUIET to quiet))
             .addTag("sms_logging")
             .addTag("optimized_sms_processing")
             .addTag(OptimizedSmsReaderWorker.WORK_NAME)

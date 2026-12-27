@@ -26,6 +26,7 @@ import com.pennywiseai.tracker.receiver.SmsBroadcastReceiver
 import com.pennywiseai.tracker.utils.withLatinDigits
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -33,6 +34,9 @@ import javax.inject.Inject
 class MainActivity : FragmentActivity() {
 
     companion object {
+        private const val SCAN_ON_OPEN_DELAY_MILLIS = 2_000L
+        private const val SCAN_ON_OPEN_MIN_GAP_MILLIS = 3 * 60_000L
+
         const val EXTRA_OPEN_ADD_TRANSACTION = "com.pennywiseai.tracker.OPEN_ADD_TRANSACTION"
         const val EXTRA_OPEN_UNRECOGNIZED = "com.pennywiseai.tracker.OPEN_UNRECOGNIZED"
 
@@ -114,6 +118,8 @@ class MainActivity : FragmentActivity() {
         private set
 
     @Inject lateinit var appLockRepository: AppLockRepository
+    @Inject lateinit var smsScanManager: com.pennywiseai.tracker.worker.SmsScanManager
+    @Inject lateinit var scanPreferences: com.pennywiseai.tracker.data.preferences.UserPreferencesRepository
     @Inject lateinit var chatDrafts: com.pennywiseai.tracker.data.manager.ChatDraftInbox
     @Inject lateinit var inAppUpdateManager: com.pennywiseai.tracker.data.manager.InAppUpdateManager
 
@@ -219,6 +225,20 @@ class MainActivity : FragmentActivity() {
         // SMS access and background limits are changed in system Settings, which the
         // tracking check-up widget can't hear about; coming back here is the moment.
         com.pennywiseai.tracker.widget.WidgetRefresher.refreshTrackingCheckup(this)
+        // Catch up from the SMS inbox every time the app comes to the front, so nothing depends
+        // on background access: whatever arrived while the app was asleep is read now.
+        // Started after the first screen has loaded and at most every few minutes, at low
+        // priority, so it never competes with the screen being opened.
+        lifecycleScope.launch {
+            kotlinx.coroutines.delay(SCAN_ON_OPEN_DELAY_MILLIS)
+            val onboarded = scanPreferences.userPreferences.first().hasCompletedOnboarding
+            val canRead = androidx.core.content.ContextCompat.checkSelfPermission(
+                this@MainActivity, android.Manifest.permission.READ_SMS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val lastScan = scanPreferences.getLastScanTimestamp().first() ?: 0L
+            val recent = System.currentTimeMillis() - lastScan < SCAN_ON_OPEN_MIN_GAP_MILLIS
+            if (onboarded && canRead && !recent) smsScanManager.startScanUnlessRunning(quiet = true)
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

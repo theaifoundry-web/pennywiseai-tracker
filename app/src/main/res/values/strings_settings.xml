@@ -96,8 +96,8 @@
     <string name="settings_data_section">Data Management</string>
     <string name="settings_budgets_title">Budgets</string>
     <string name="settings_budgets_subtitle">Track spending limits by category</string>
-    <string name="settings_loans_title">Loans</string>
-    <string name="settings_loans_subtitle">Track money lent and borrowed</string>
+    <string name="settings_loans_title">People &amp; splits</string>
+    <string name="settings_loans_subtitle">Split bills, money lent and borrowed, and import splits</string>
     <string name="settings_recurring_title">Recurring</string>
     <string name="settings_recurring_subtitle">Auto-add scheduled cash &amp; manual transactions</string>
     <string name="settings_transaction_groups_title">Transaction Groups</string>
